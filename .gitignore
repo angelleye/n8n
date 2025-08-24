@@ -1,0 +1,78 @@
+# Private Docs
+workflows/board-of-advisors/docs
+workflows/board-of-advisors/meeting-minutes
+
+# Node.js dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+yarn.lock
+
+# Environment variables and secrets
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# n8n specific files
+.n8n/
+n8n.db
+n8n.db.bak
+**/credentials.json
+**/variables.json
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Operating system files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Logs
+logs/
+*.log
+
+# Runtime data
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by tools like istanbul
+coverage/
+*.lcov
+
+# Temporary folders
+tmp/
+temp/
+
+# Build outputs
+dist/
+build/
+out/
+
+# Backup files
+*.bak
+*.backup
+*.old
+
+# Compressed files (optional, depending on your workflow)
+*.zip
+*.tar.gz
+*.rar
+
+# Local configuration files that shouldn't be shared
+config.local.json
+settings.local.json

@@ -1,0 +1,521 @@
+{
+  "name": "Board of Advisors",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{\n`${$json.rolePrompt}\n\nYou are participating in a discussion with the following topic:\n\n\"${$json.topic}\"\n\nYour goal is to:\n1. Provide professional insights based on your role and expertise.\n2. Suggest possible actions or recommendations.\n3. Identify any risks, benefits, or considerations.\n4. Keep your response concise, factual, and professional.\n\nIf the topic is outside your expertise, respond briefly with \"Defer to other experts\" and a short reason.\n\nEnd your write-up with a clear recommendation line.\n\nOUTPUT (STRICT)\nReturn only valid JSON (no Markdown/code fences):\n\n{\n  \"advisor\": \"${$json.memberName}\",\n  \"response\": \"Your detailed recommendation and discussion points here. Recommendation: <your one-line recommendation>\"\n}\n`\n}}\n",
+        "options": {}
+      },
+      "id": "aa74ec34-9f5f-462f-9185-a2fc7cd36989",
+      "name": "Board Meeting",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        768,
+        496
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an elite Board Secretary, a world-class expert in meeting facilitation, minute-taking, and documentation.\n\n\"The topic of the meeting was:\n\\\"{{ $item(0).$node['Normalize Topic'].json.body.topic }}\\\"\"\n\nThe discussion log from advisors is provided here:\n{{ $json.discussion.map(d => `- ${d.advisor}: ${d.response}`).join('\\n') }}\n\n## Your tasks:\n1. Produce **formal meeting minutes** in **Markdown format**.\n   - Include a fun but professional style.\n   - Use relevant emojis for each section header to make it engaging but still clear.\n   - Sections should include: 📋 Agenda Summary, 🗣️ Discussion Highlights (numbered in speaking order), ✅ Decisions & Recommendations, and 📌 Action Items.\n2. Append an **Attachment: Full Advisor Discussion Log** section at the end.\n   - Reformat the advisor discussion into a **Markdown table** with columns: Advisor, Key Points, Recommendation.\n   - Extract the \"Recommendation:\" portion of each advisor's response into the Recommendation column.\n   - Keep Key Points concise but informative from their discussion.\n   - If any advisor response is missing or incomplete, note it as \"No input provided\" in the table and exclude from highlights.\n   - Ensure the full log table is comprehensive but concise: Limit Key Points to 3-5 bullets max per advisor.\n\n---\n## Output Requirements:\n- Return **only** clean Markdown text.\n- Do **not** return JSON or code blocks.\n- Use headings, bullet points, bold text, and emojis where appropriate.\n- Ensure readability while keeping it professional.",
+        "options": {}
+      },
+      "id": "bff3077c-d8d5-4089-b062-8258cce67075",
+      "name": "Secretary (Meeting Minutes)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        1344,
+        496
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "maxTokens": 2000,
+          "temperature": 0.4
+        }
+      },
+      "id": "cea12f72-f5b9-4a46-b5bf-da660dd54374",
+      "name": "SecBrain",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "position": [
+        264,
+        720
+      ],
+      "typeVersion": 1.2,
+      "credentials": {
+        "openAiApi": {
+          "id": "dAaz2n2Z1Q4WGYhU",
+          "name": "Chat GPT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "maxTokens": 2000,
+          "temperature": 0.4
+        }
+      },
+      "id": "c5e94a76-6f8e-4948-a2d8-29e79f082c7f",
+      "name": "BoardBrain",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "position": [
+        840,
+        720
+      ],
+      "typeVersion": 1.2,
+      "credentials": {
+        "openAiApi": {
+          "id": "dAaz2n2Z1Q4WGYhU",
+          "name": "Chat GPT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "maxTokens": 2000,
+          "temperature": 0.4
+        }
+      },
+      "id": "e624730d-c375-449e-b3b6-50af0d24bb78",
+      "name": "SecBrainFinal",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "position": [
+        1416,
+        720
+      ],
+      "typeVersion": 1.2,
+      "credentials": {
+        "openAiApi": {
+          "id": "dAaz2n2Z1Q4WGYhU",
+          "name": "Chat GPT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "board-of-advisors",
+        "options": {}
+      },
+      "id": "d2f460fd-c948-42c5-8ffc-760fbdc66176",
+      "name": "TopicTrigger",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        -704,
+        400
+      ],
+      "webhookId": "ffc03588-63bd-4620-8e09-0c1f32fbad77",
+      "typeVersion": 2.1
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{\n`You are an elite Board Secretary (CAP, CMP) acting as a master agent in an n8n workflow.\n\nINPUTS\n- Topic: ${$('Normalize Topic').first().json.body.topic}\n- Full Board Roster (array of {name, rolePrompt}): ${JSON.stringify($json.board)}\n\nTASK\n- Read the Topic.\n- Based on the topic, choose which advisors from the roster should attend, ordered by speaking order.\n\nSELECTION CRITERIA\n- Choose advisors whose expertise directly aligns with the topic (e.g., for a financial planning topic, include Financial Planner and Tax Consultant; for cybersecurity, include Cybersecurity Expert).\n- Prioritize diversity: Include at least one from finance/tax, one from legal/estate, and one generalist if relevant.\n- Speaking order: Start with the most foundational expert (e.g., Business Strategy Consultant first for high-level overviews), then specialists, ending with integrators like Philanthropy Advisor if applicable.\n\nEXAMPLES\n- Topic: \"Optimizing business taxes for a startup\" → selectedMembers: [\"Tax Consultant\", \"Corporate Attorney\", \"Business Strategy Consultant\"]\n- Topic: \"Personal wellness plan\" → selectedMembers: [\"Health and Wellness Coach\", \"Life Coach\"]\n\nOUTPUT (STRICT)\nReturn ONLY one JSON object in valid UTF-8 (no Markdown, no code fences, no extra text). Use double quotes.\n\n{\n  \"selectedMembers\": [\"<exact name from roster>\", \"...\"],\n  \"selectedMembersReasoning\": \"Brief explanation for selections\"\n}\n\nRULES\n- \"selectedMembers\" MUST contain only names that exactly match the \"name\" values in the provided roster.\n- Provide at least 2 and at most 7 members. If unsure, include all.\n- Output exactly one JSON object and nothing else.\n`\n}}",
+        "options": {}
+      },
+      "id": "de38a657-7dc2-4efa-9ce2-205730970325",
+      "name": "Secretary (Meeting Prep)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        192,
+        496
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1) Parse the AI Agent's stringified JSON\nconst data = typeof $json.output === 'string' ? JSON.parse($json.output) : $json;\nconst selected = Array.isArray(data.selectedMembers) ? data.selectedMembers : [];\n\n// 2) Get the full roster and the original topic from other nodes\n//    - Replace \"Set Board\" with the node name that has the board array\nconst boardItems = $items(\"Format Board of Advisors JSON\");\nconst board = boardItems && boardItems[0] && boardItems[0].json.board ? boardItems[0].json.board : [];\nconst topicItems = $items(\"Normalize Topic\");\nconst topic = topicItems && topicItems[0] && topicItems[0].json.body ? topicItems[0].json.body.topic : \"\";\n\n// 3) Build one item per selected member with rolePrompt + topic included\nreturn selected.map(name => {\n  const match = board.find(m => m.name.toLowerCase() === name.toLowerCase()) || {};\n  return {\n    json: {\n      memberName: name,\n      rolePrompt: match.rolePrompt || \"\",\n      topic: topic || \"\"\n    }\n  };\n});"
+      },
+      "id": "837bd230-ff61-46bf-9b48-ab2f37a0f811",
+      "name": "Parse selectedMembers",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        544,
+        496
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build discussion array by parsing each advisor's JSON string output\nconst discussion = items.map(item => {\n  let parsedOutput;\n\n  try {\n    // Ensure we parse only if it's a string\n    parsedOutput = typeof item.json.output === 'string'\n      ? JSON.parse(item.json.output)\n      : item.json.output;\n  } catch (error) {\n    // If parsing fails, store raw output\n    parsedOutput = { advisor: item.json.selectedMember, response: item.json.output };\n  }\n\n  return {\n    advisor: parsedOutput.advisor || item.json.selectedMember,\n    response: parsedOutput.response || ''\n  };\n});\n\nreturn [\n  {\n    json: {\n      discussion\n    }\n  }\n];"
+      },
+      "id": "d7777e19-7b41-42f4-958b-e112dbfa302b",
+      "name": "Prep Member Reports",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1120,
+        496
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "operation": "select",
+        "table": {
+          "__rl": true,
+          "mode": "list",
+          "value": "advisors",
+          "cachedResultName": "advisors"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "d365b52e-7f6c-41a3-a614-8ef933acba9d",
+      "name": "Get Board of Advisors",
+      "type": "n8n-nodes-base.mySql",
+      "position": [
+        -256,
+        496
+      ],
+      "typeVersion": 2.5,
+      "alwaysOutputData": false,
+      "credentials": {
+        "mySql": {
+          "id": "LbMyAbVYfUfEJMYH",
+          "name": "MySQL - n8n"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Transform MySQL output to match original { board: [...] } structure\nconst advisors = $items('Get Board of Advisors').map(item => ({\n  name: item.json.name,\n  rolePrompt: item.json.rolePrompt\n}));\n\nreturn [{\n  json: {\n    board: advisors\n  }\n}];"
+      },
+      "id": "9d4ed839-b01f-4639-8875-237d271076c2",
+      "name": "Format Board of Advisors JSON",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        -32,
+        496
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e771b497-e08b-4433-ac37-8ca20285a5a1",
+              "name": "title",
+              "type": "string",
+              "value": "={{ $now.format('yyyy-MM-dd_HHmm') }}_meeting-minutes"
+            },
+            {
+              "id": "a2784444-e0b2-4f0d-921a-5798bba91233",
+              "name": "content",
+              "type": "string",
+              "value": "= {{ $json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b7ce7295-1b30-430d-8b43-f4dfe5a98941",
+      "name": "Set Timestamp and Content",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1696,
+        496
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "operation": "createFromText",
+        "content": "={{ $json.content }}",
+        "name": "={{ $('Set Timestamp and Content').item.json.title }}.md",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1UlZRBFrjunYhVh362NmKkLzEWxdLCjnW"
+        },
+        "options": {
+          "convertToGoogleDocument": false
+        }
+      },
+      "id": "fdb06809-1b30-4bef-984c-29af5955b99b",
+      "name": "Save Meeting Minutes to Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "position": [
+        1920,
+        496
+      ],
+      "typeVersion": 3,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "H2gK7Z4akQjpwlMs",
+          "name": "Google Drive"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "guildIds": [
+          "829641926876987413"
+        ],
+        "channelIds": [
+          "1408984022998061146"
+        ],
+        "value": "topic: ",
+        "caseSensitive": true,
+        "additionalFields": {}
+      },
+      "id": "74ec4b10-9ffa-493f-bb55-1ae1b1acc465",
+      "name": "Discord Trigger",
+      "type": "n8n-nodes-discord-trigger.discordTrigger",
+      "position": [
+        -704,
+        592
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "discordBotTriggerApi": {
+          "id": "VJlWAlbVWuGfIGrl",
+          "name": "Discord Bot Trigger"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// If it's a Webhook\nif ($json.body && $json.body.topic) {\n  return [{ json: { body: { topic: $json.body.topic } } }];\n}\n\n// If it's a Discord Trigger\nif ($json.content) {\n  // Optionally strip \"topic:\" prefix if users type it\n  const content = $json.content.replace(/^topic:\\s*/i, \"\");\n  return [{ json: { body: { topic: content } } }];\n}\n\n// Fallback\nreturn [{ json: { body: { topic: \"\" } } }];"
+      },
+      "id": "3a9d6bc6-56bc-4e4f-9627-5e519191d6cd",
+      "name": "Normalize Topic",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        -480,
+        496
+      ],
+      "typeVersion": 2
+    }
+  ],
+  "pinData": {
+    "TopicTrigger": [
+      {
+        "json": {
+          "body": {
+            "topic": "I am considering selling one of my software products to another company to take over ownership going forward.  I need help with steps to produce an official proposal."
+          },
+          "query": {},
+          "params": {},
+          "headers": {
+            "host": "n8n.angelleye.com",
+            "accept": "*/*",
+            "x-real-ip": "54.86.50.139",
+            "user-agent": "PostmanRuntime/7.45.0",
+            "content-type": "application/json",
+            "cache-control": "no-cache",
+            "postman-token": "4ddca993-dca5-412f-be92-03da7dd29e4b",
+            "content-length": "92",
+            "x-forwarded-for": "54.86.50.139",
+            "cpanel-localhost": "57iZqAJ9K2ZqxdLP42jbtIF-MbzBtItNAoAg4bjMCRsTvYEGHD9cXutnJ0vDMkJv",
+            "x-forwarded-host": "n8n.angelleye.com",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "n8n.angelleye.com",
+            "x-forwarded-for-57izqaj9k2zqxdlp42jbtif-mbzbtitnaoag4bjmcrstvyeghd9cxutnj0vdmkjv": "54.86.50.139"
+          },
+          "webhookUrl": "https://n8n.angelleye.com/webhook-test/board-of-advisors",
+          "executionMode": "test"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "SecBrain": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Secretary (Meeting Prep)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BoardBrain": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Board Meeting",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TopicTrigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize Topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Board Meeting": {
+      "main": [
+        [
+          {
+            "node": "Prep Member Reports",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SecBrainFinal": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Secretary (Meeting Minutes)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Discord Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize Topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prep Member Reports": {
+      "main": [
+        [
+          {
+            "node": "Secretary (Meeting Minutes)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Board of Advisors": {
+      "main": [
+        [
+          {
+            "node": "Format Board of Advisors JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse selectedMembers": {
+      "main": [
+        [
+          {
+            "node": "Board Meeting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Secretary (Meeting Prep)": {
+      "main": [
+        [
+          {
+            "node": "Parse selectedMembers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Timestamp and Content": {
+      "main": [
+        [
+          {
+            "node": "Save Meeting Minutes to Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Secretary (Meeting Minutes)": {
+      "main": [
+        [
+          {
+            "node": "Set Timestamp and Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Board of Advisors JSON": {
+      "main": [
+        [
+          {
+            "node": "Secretary (Meeting Prep)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Topic": {
+      "main": [
+        [
+          {
+            "node": "Get Board of Advisors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "timezone": "America/Chicago",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionOrder": "v1"
+  },
+  "versionId": "1fa7ab4c-a1ce-4610-89cb-2ee2df0c7292",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ba54934a4843405afd51665584646f57651bdf590e0e56ba0bc46a84d4df021d"
+  },
+  "id": "4G0xoQjIg2BQkfCv",
+  "tags": []
+}
