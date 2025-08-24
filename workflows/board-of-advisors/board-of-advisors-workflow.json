@@ -1,17 +1,17 @@
 {
-  "name": "Board of Advisors",
+  "name": "Board of Advisors - Full Discussion",
   "nodes": [
     {
       "parameters": {
         "promptType": "define",
-        "text": "={{\n`${$json.rolePrompt}\n\nYou are participating in a discussion with the following topic:\n\n\"${$json.topic}\"\n\nYour goal is to:\n1. Provide professional insights based on your role and expertise.\n2. Suggest possible actions or recommendations.\n3. Identify any risks, benefits, or considerations.\n4. Keep your response concise, factual, and professional.\n\nIf the topic is outside your expertise, respond briefly with \"Defer to other experts\" and a short reason.\n\nEnd your write-up with a clear recommendation line.\n\nOUTPUT (STRICT)\nReturn only valid JSON (no Markdown/code fences):\n\n{\n  \"advisor\": \"${$json.memberName}\",\n  \"response\": \"Your detailed recommendation and discussion points here. Recommendation: <your one-line recommendation>\"\n}\n`\n}}\n",
+        "text": "=You are simulating a boardroom discussion among expert advisors.\n\n- Participants:\n{{ $json.advisors.map(a => a.name + \": \" + a.rolePrompt).join(\"\\n\") }}\n\n- Topic:\n{{ $json.topic }}\n\nInstructions:\n- Each advisor should speak in turn, referencing each other’s points.\n- Allow disagreements and debate if viewpoints differ.\n- Keep the conversation realistic: advisors address each other by name.\n- Continue until the group reaches an overall recommendation or next steps.\n- Output the transcript as a structured conversation, with each line prefixed by the advisor’s name.\n",
         "options": {}
       },
-      "id": "aa74ec34-9f5f-462f-9185-a2fc7cd36989",
+      "id": "9a301a5d-0689-4fda-99a2-288ca71885b5",
       "name": "Board Meeting",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "position": [
-        768,
+        992,
         496
       ],
       "typeVersion": 2.2
@@ -19,10 +19,10 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=You are an elite Board Secretary, a world-class expert in meeting facilitation, minute-taking, and documentation.\n\n\"The topic of the meeting was:\n\\\"{{ $item(0).$node['Normalize Topic'].json.body.topic }}\\\"\"\n\nThe discussion log from advisors is provided here:\n{{ $json.discussion.map(d => `- ${d.advisor}: ${d.response}`).join('\\n') }}\n\n## Your tasks:\n1. Produce **formal meeting minutes** in **Markdown format**.\n   - Include a fun but professional style.\n   - Use relevant emojis for each section header to make it engaging but still clear.\n   - Sections should include: 📋 Agenda Summary, 🗣️ Discussion Highlights (numbered in speaking order), ✅ Decisions & Recommendations, and 📌 Action Items.\n2. Append an **Attachment: Full Advisor Discussion Log** section at the end.\n   - Reformat the advisor discussion into a **Markdown table** with columns: Advisor, Key Points, Recommendation.\n   - Extract the \"Recommendation:\" portion of each advisor's response into the Recommendation column.\n   - Keep Key Points concise but informative from their discussion.\n   - If any advisor response is missing or incomplete, note it as \"No input provided\" in the table and exclude from highlights.\n   - Ensure the full log table is comprehensive but concise: Limit Key Points to 3-5 bullets max per advisor.\n\n---\n## Output Requirements:\n- Return **only** clean Markdown text.\n- Do **not** return JSON or code blocks.\n- Use headings, bullet points, bold text, and emojis where appropriate.\n- Ensure readability while keeping it professional.",
+        "text": "=You are an elite Board Secretary, a world-class expert in meeting facilitation, minute-taking, and documentation.\n\nThe topic of the meeting was:\n\"{{ $item(0).$node['Normalize Topic'].json.body.topic }}\"\n\nThe full board discussion transcript is provided here:\n{{ $json.output }}\n\nThe list of advisors and their roles is provided here:\n{{ $item(0).$node['Merge Advisors'].json.advisors.map(a => `- ${a.name}: ${a.rolePrompt}`).join('\\n') }}\n\n## Your tasks:\n1. Produce **formal meeting minutes** in **Markdown format**.\n   - Include a fun but professional style.\n   - Use relevant emojis for each section header to make it engaging but still clear.\n   - Sections should include: 📋 Agenda Summary, 🗣️ Discussion Highlights (numbered in speaking order), ✅ Decisions & Recommendations, and 📌 Action Items.\n2. Append an **Attachment: Full Advisor Discussion Log** section.\n   - Build a **Markdown table** with columns: Advisor, Key Points, Recommendation.\n   - Each advisor must appear **only once** in this table (one row per advisor).\n   - Consolidate all of that advisor’s contributions from the transcript into a single summary.\n   - For Key Points: include 3–5 concise bullets summarizing the main ideas raised by that advisor (across the whole conversation).\n   - For Recommendation: extract the clearest final recommendation that advisor made. If none, write \"No explicit recommendation\".\n   - Do NOT repeat advisors multiple times based on the order of their speaking.\n3. Append another section titled **Attachment: Raw Transcript**.\n   - Present the full conversation exactly as it occurred.\n   - Format as a readable transcript with each advisor’s name bolded, followed by their statements on separate lines.\n   - Preserve the order of speaking.\n   - Do not shorten or paraphrase — this should be the complete conversation, but formatted cleanly in Markdown for readability.\n\n---\n## Output Requirements:\n- Return **only** clean Markdown text.\n- Do **not** return JSON or code blocks.\n- Use headings, bullet points, bold text, and emojis where appropriate.\n- Ensure readability while keeping it professional.\n",
         "options": {}
       },
-      "id": "bff3077c-d8d5-4089-b062-8258cce67075",
+      "id": "381c04d6-3783-453c-b024-94a5bf79c124",
       "name": "Secretary (Meeting Minutes)",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "position": [
@@ -44,7 +44,7 @@
           "temperature": 0.4
         }
       },
-      "id": "cea12f72-f5b9-4a46-b5bf-da660dd54374",
+      "id": "d41b24f2-cd67-441c-9cc6-5608db8595a1",
       "name": "SecBrain",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "position": [
@@ -72,11 +72,11 @@
           "temperature": 0.4
         }
       },
-      "id": "c5e94a76-6f8e-4948-a2d8-29e79f082c7f",
+      "id": "39c4701b-2c49-4b45-8481-08078581940c",
       "name": "BoardBrain",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "position": [
-        840,
+        1064,
         720
       ],
       "typeVersion": 1.2,
@@ -100,7 +100,7 @@
           "temperature": 0.4
         }
       },
-      "id": "e624730d-c375-449e-b3b6-50af0d24bb78",
+      "id": "e612d20f-7aea-44c6-a01a-3f895841934a",
       "name": "SecBrainFinal",
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "position": [
@@ -118,17 +118,17 @@
     {
       "parameters": {
         "httpMethod": "POST",
-        "path": "board-of-advisors",
+        "path": "3850e51e-40f5-4a86-a830-909a4a6061d4",
         "options": {}
       },
-      "id": "d2f460fd-c948-42c5-8ffc-760fbdc66176",
+      "id": "b68d5a9a-5038-4219-bf28-44b36c870928",
       "name": "TopicTrigger",
       "type": "n8n-nodes-base.webhook",
       "position": [
         -704,
         400
       ],
-      "webhookId": "ffc03588-63bd-4620-8e09-0c1f32fbad77",
+      "webhookId": "3850e51e-40f5-4a86-a830-909a4a6061d4",
       "typeVersion": 2.1
     },
     {
@@ -137,7 +137,7 @@
         "text": "={{\n`You are an elite Board Secretary (CAP, CMP) acting as a master agent in an n8n workflow.\n\nINPUTS\n- Topic: ${$('Normalize Topic').first().json.body.topic}\n- Full Board Roster (array of {name, rolePrompt}): ${JSON.stringify($json.board)}\n\nTASK\n- Read the Topic.\n- Based on the topic, choose which advisors from the roster should attend, ordered by speaking order.\n\nSELECTION CRITERIA\n- Choose advisors whose expertise directly aligns with the topic (e.g., for a financial planning topic, include Financial Planner and Tax Consultant; for cybersecurity, include Cybersecurity Expert).\n- Prioritize diversity: Include at least one from finance/tax, one from legal/estate, and one generalist if relevant.\n- Speaking order: Start with the most foundational expert (e.g., Business Strategy Consultant first for high-level overviews), then specialists, ending with integrators like Philanthropy Advisor if applicable.\n\nEXAMPLES\n- Topic: \"Optimizing business taxes for a startup\" → selectedMembers: [\"Tax Consultant\", \"Corporate Attorney\", \"Business Strategy Consultant\"]\n- Topic: \"Personal wellness plan\" → selectedMembers: [\"Health and Wellness Coach\", \"Life Coach\"]\n\nOUTPUT (STRICT)\nReturn ONLY one JSON object in valid UTF-8 (no Markdown, no code fences, no extra text). Use double quotes.\n\n{\n  \"selectedMembers\": [\"<exact name from roster>\", \"...\"],\n  \"selectedMembersReasoning\": \"Brief explanation for selections\"\n}\n\nRULES\n- \"selectedMembers\" MUST contain only names that exactly match the \"name\" values in the provided roster.\n- Provide at least 2 and at most 7 members. If unsure, include all.\n- Output exactly one JSON object and nothing else.\n`\n}}",
         "options": {}
       },
-      "id": "de38a657-7dc2-4efa-9ce2-205730970325",
+      "id": "56c869b6-7bea-43f5-bcc3-0e6b2b6f9039",
       "name": "Secretary (Meeting Prep)",
       "type": "@n8n/n8n-nodes-langchain.agent",
       "position": [
@@ -150,24 +150,11 @@
       "parameters": {
         "jsCode": "// 1) Parse the AI Agent's stringified JSON\nconst data = typeof $json.output === 'string' ? JSON.parse($json.output) : $json;\nconst selected = Array.isArray(data.selectedMembers) ? data.selectedMembers : [];\n\n// 2) Get the full roster and the original topic from other nodes\n//    - Replace \"Set Board\" with the node name that has the board array\nconst boardItems = $items(\"Format Board of Advisors JSON\");\nconst board = boardItems && boardItems[0] && boardItems[0].json.board ? boardItems[0].json.board : [];\nconst topicItems = $items(\"Normalize Topic\");\nconst topic = topicItems && topicItems[0] && topicItems[0].json.body ? topicItems[0].json.body.topic : \"\";\n\n// 3) Build one item per selected member with rolePrompt + topic included\nreturn selected.map(name => {\n  const match = board.find(m => m.name.toLowerCase() === name.toLowerCase()) || {};\n  return {\n    json: {\n      memberName: name,\n      rolePrompt: match.rolePrompt || \"\",\n      topic: topic || \"\"\n    }\n  };\n});"
       },
-      "id": "837bd230-ff61-46bf-9b48-ab2f37a0f811",
+      "id": "315e888f-85cd-4a0d-b179-ae1cfbe858da",
       "name": "Parse selectedMembers",
       "type": "n8n-nodes-base.code",
       "position": [
         544,
-        496
-      ],
-      "typeVersion": 2
-    },
-    {
-      "parameters": {
-        "jsCode": "// Build discussion array by parsing each advisor's JSON string output\nconst discussion = items.map(item => {\n  let parsedOutput;\n\n  try {\n    // Ensure we parse only if it's a string\n    parsedOutput = typeof item.json.output === 'string'\n      ? JSON.parse(item.json.output)\n      : item.json.output;\n  } catch (error) {\n    // If parsing fails, store raw output\n    parsedOutput = { advisor: item.json.selectedMember, response: item.json.output };\n  }\n\n  return {\n    advisor: parsedOutput.advisor || item.json.selectedMember,\n    response: parsedOutput.response || ''\n  };\n});\n\nreturn [\n  {\n    json: {\n      discussion\n    }\n  }\n];"
-      },
-      "id": "d7777e19-7b41-42f4-958b-e112dbfa302b",
-      "name": "Prep Member Reports",
-      "type": "n8n-nodes-base.code",
-      "position": [
-        1120,
         496
       ],
       "typeVersion": 2
@@ -184,7 +171,7 @@
         "returnAll": true,
         "options": {}
       },
-      "id": "d365b52e-7f6c-41a3-a614-8ef933acba9d",
+      "id": "34872652-bcbe-45bf-86c6-0f4cf7de6996",
       "name": "Get Board of Advisors",
       "type": "n8n-nodes-base.mySql",
       "position": [
@@ -204,7 +191,7 @@
       "parameters": {
         "jsCode": "// Transform MySQL output to match original { board: [...] } structure\nconst advisors = $items('Get Board of Advisors').map(item => ({\n  name: item.json.name,\n  rolePrompt: item.json.rolePrompt\n}));\n\nreturn [{\n  json: {\n    board: advisors\n  }\n}];"
       },
-      "id": "9d4ed839-b01f-4639-8875-237d271076c2",
+      "id": "2fff9328-fb83-4a0a-85f1-b507945f01d5",
       "name": "Format Board of Advisors JSON",
       "type": "n8n-nodes-base.code",
       "position": [
@@ -233,7 +220,7 @@
         },
         "options": {}
       },
-      "id": "b7ce7295-1b30-430d-8b43-f4dfe5a98941",
+      "id": "73ed8f7d-7b9c-4efb-9052-0aa1c0198b8c",
       "name": "Set Timestamp and Content",
       "type": "n8n-nodes-base.set",
       "position": [
@@ -261,7 +248,7 @@
           "convertToGoogleDocument": false
         }
       },
-      "id": "fdb06809-1b30-4bef-984c-29af5955b99b",
+      "id": "5dc38c2e-e4f3-45ab-938d-d00ecdf85db6",
       "name": "Save Meeting Minutes to Google Drive",
       "type": "n8n-nodes-base.googleDrive",
       "position": [
@@ -288,7 +275,7 @@
         "caseSensitive": true,
         "additionalFields": {}
       },
-      "id": "74ec4b10-9ffa-493f-bb55-1ae1b1acc465",
+      "id": "f96e36cf-cd33-4c05-a07e-7bd74c909068",
       "name": "Discord Trigger",
       "type": "n8n-nodes-discord-trigger.discordTrigger",
       "position": [
@@ -307,7 +294,7 @@
       "parameters": {
         "jsCode": "// If it's a Webhook\nif ($json.body && $json.body.topic) {\n  return [{ json: { body: { topic: $json.body.topic } } }];\n}\n\n// If it's a Discord Trigger\nif ($json.content) {\n  // Optionally strip \"topic:\" prefix if users type it\n  const content = $json.content.replace(/^topic:\\s*/i, \"\");\n  return [{ json: { body: { topic: content } } }];\n}\n\n// Fallback\nreturn [{ json: { body: { topic: \"\" } } }];"
       },
-      "id": "3a9d6bc6-56bc-4e4f-9627-5e519191d6cd",
+      "id": "a48f4257-a25c-43ba-9198-1e7c795a056d",
       "name": "Normalize Topic",
       "type": "n8n-nodes-base.code",
       "position": [
@@ -315,6 +302,19 @@
         496
       ],
       "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "jsCode": "// Collect the selected advisors\nconst advisors = $items(\"Parse selectedMembers\").map(i => {\n  return {\n    name: i.json.memberName,\n    rolePrompt: i.json.rolePrompt,\n  };\n});\n\n// Collect the topic\nconst topicItems = $items(\"Normalize Topic\");\nconst topic = topicItems[0].json.body.topic;\n\n// Output one item with everything bundled\nreturn [\n  {\n    json: {\n      topic,\n      advisors,\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        768,
+        496
+      ],
+      "id": "fc1c54ea-ab03-46fe-9c61-8f751301da97",
+      "name": "Merge Advisors"
     }
   ],
   "pinData": {
@@ -345,6 +345,27 @@
           },
           "webhookUrl": "https://n8n.angelleye.com/webhook-test/board-of-advisors",
           "executionMode": "test"
+        }
+      }
+    ],
+    "Secretary (Meeting Prep)": [
+      {
+        "json": {
+          "output": "{\n  \"selectedMembers\": [\"Financial Planner\", \"Tax Consultant\", \"Corporate Attorney\", \"Business Strategy Consultant\"],\n  \"selectedMembersReasoning\": \"The Financial Planner and Tax Consultant provide essential insights into the financial implications and tax strategies related to selling a software product. The Corporate Attorney offers legal guidance on ownership transfer and compliance. The Business Strategy Consultant can provide a high-level overview of the strategic implications and market positioning of the sale.\"\n}"
+        }
+      }
+    ],
+    "Board Meeting": [
+      {
+        "json": {
+          "output": "**Financial Planner:** Thank you all for gathering today. It sounds like we have a significant opportunity on our hands with the potential sale of your software product. To start, I recommend we assess the financial implications of this sale. We should consider the current valuation of the product, any outstanding debts associated with it, and how this sale aligns with your overall financial goals. What are your thoughts on the financial aspects, Tax Consultant?\n\n**Tax Consultant:** Absolutely, Financial Planner. I agree that understanding the financial implications is crucial. From a tax perspective, it's essential to identify the structure of the sale. Are we looking at an asset sale or a stock sale? Each has different tax consequences. Additionally, we should evaluate any potential capital gains taxes that may arise from the sale. It would be wise to gather documentation related to the product's financial performance to support the proposal. Corporate Attorney, what are your thoughts on the legal aspects we should consider?\n\n**Corporate Attorney:** Great points, Tax Consultant. Legally, we need to ensure that the proposal is comprehensive and protects your interests. This includes drafting a letter of intent that outlines the terms of the sale, confidentiality agreements, and any warranties or representations regarding the product's performance. We should also consider the implications of transferring any intellectual property rights. It’s vital to have a clear understanding of what is being sold and any liabilities that may come with it. Business Strategy Consultant, how do you see this fitting into the broader business strategy?\n\n**Business Strategy Consultant:** I appreciate the insights, Corporate Attorney. From a strategic standpoint, we need to position this proposal effectively to highlight the value of the software product. This includes a thorough market analysis to demonstrate its competitive advantage and growth potential. We should also articulate how this sale aligns with your long-term business goals. Additionally, we might want to include a SWOT analysis to showcase the strengths and opportunities of the product, as well as address any potential weaknesses or threats. Financial Planner, how do you suggest we quantify the financial benefits in the proposal?\n\n**Financial Planner:** That's an excellent point, Business Strategy Consultant. To quantify the financial benefits, we could include projected revenue streams from the software over the next few years, taking into account existing customer contracts and potential market growth. It would also be beneficial to outline any cost savings or synergies the acquiring company might realize post-acquisition. This financial data will strengthen the proposal and make it more appealing. Tax Consultant, do you think we should include any specific tax strategies in the proposal?\n\n**Tax Consultant:** Yes, Financial Planner, including tax strategies could be advantageous. We should highlight any tax benefits the acquiring company might receive, such as depreciation on the software or any tax credits associated with the acquisition. Additionally, we could suggest structuring the deal to minimize tax liabilities for both parties. It’s essential to ensure that the proposal is not only attractive but also financially sound from a tax perspective. Corporate Attorney, do you see any potential legal pitfalls we should address in the proposal?\n\n**Corporate Attorney:** Definitely, Tax Consultant. One potential legal pitfall is ensuring that all necessary disclosures are made regarding the software's performance and any existing liabilities. We should also include clauses that protect you from future claims related to the software after the sale. It’s crucial to have a well-drafted agreement that clearly outlines the terms and conditions to avoid any misunderstandings. Business Strategy Consultant, how can we ensure that the proposal resonates with the potential buyer?\n\n**Business Strategy Consultant:** To resonate with the potential buyer, we should tailor the proposal to address their specific needs and objectives. This means understanding their strategic goals and how acquiring your software product can help them achieve those goals. We can also include testimonials or case studies from current users to demonstrate the product's effectiveness and market demand. Additionally, presenting a clear implementation plan post-sale could alleviate any concerns they may have about transitioning ownership. Financial Planner, do you have any final thoughts on the financial presentation?\n\n**Financial Planner:** I believe it’s essential to present a clear financial narrative that outlines not just the current value but also the future potential of the software. Including a financial forecast that shows expected returns on investment for the buyer can be compelling. We should also ensure that we have a solid understanding of your financial position to negotiate effectively. \n\n**Tax Consultant:** I concur with the Financial Planner. A well-rounded proposal that addresses financial, tax, and legal aspects will be crucial for a successful sale. \n\n**Corporate Attorney:** Agreed. We need to ensure that all legal bases are covered and that the proposal is comprehensive and clear. \n\n**Business Strategy Consultant:** It sounds like we have a solid framework for the proposal. Let’s summarize our next steps: \n\n1. Financial Planner will prepare a financial overview, including projections and current valuations.\n2. Tax Consultant will outline tax implications and strategies for the proposal.\n3. Corporate Attorney will draft the legal documents needed, including the letter of intent and any necessary agreements.\n4. Business Strategy Consultant will conduct a market analysis and prepare a SWOT analysis to support the proposal.\n\n**Financial Planner:** That sounds like a plan. Let’s reconvene once we’ve gathered our respective materials to ensure everything aligns. \n\n**Tax Consultant:** Looking forward to it. \n\n**Corporate Attorney:** Agreed, let’s make sure we cover all bases.\n\n**Business Strategy Consultant:** Excited to see how this proposal shapes up. Let’s aim for a strong presentation!"
+        }
+      }
+    ],
+    "Secretary (Meeting Minutes)": [
+      {
+        "json": {
+          "output": "# Meeting Minutes\n\n## 📋 Agenda Summary\nThe board convened to discuss the potential sale of a software product and the necessary steps to create an official proposal. Key areas of focus included financial implications, tax considerations, legal aspects, and strategic positioning.\n\n## 🗣️ Discussion Highlights\n1. **Financial Planner:** \n   - Emphasized the need to assess financial implications including product valuation and outstanding debts.\n   - Suggested aligning the sale with overall financial goals.\n\n2. **Tax Consultant:** \n   - Highlighted the importance of determining the sale structure (asset vs. stock sale) and its tax consequences.\n   - Recommended gathering documentation on the product's financial performance.\n\n3. **Corporate Attorney:** \n   - Stressed the need for a comprehensive proposal that includes a letter of intent and confidentiality agreements.\n   - Discussed the implications of transferring intellectual property rights.\n\n4. **Business Strategy Consultant:** \n   - Suggested conducting a market analysis to demonstrate the product's competitive advantage.\n   - Recommended including a SWOT analysis to address strengths, weaknesses, opportunities, and threats.\n\n5. **Financial Planner:** \n   - Proposed quantifying financial benefits through projected revenue streams and cost savings for the acquiring company.\n\n6. **Tax Consultant:** \n   - Suggested including tax strategies that highlight potential benefits for the acquiring company.\n\n7. **Corporate Attorney:** \n   - Warned about potential legal pitfalls, emphasizing the need for necessary disclosures and protective clauses.\n\n8. **Business Strategy Consultant:** \n   - Recommended tailoring the proposal to meet the specific needs of the potential buyer, including testimonials and an implementation plan.\n\n9. **Financial Planner:** \n   - Concluded with the importance of presenting a clear financial narrative to strengthen the proposal.\n\n## ✅ Decisions & Recommendations\n- Develop a comprehensive proposal addressing financial, tax, and legal aspects.\n- Conduct a market analysis and prepare a SWOT analysis to support the proposal.\n- Ensure all necessary legal documents are drafted and reviewed.\n\n## 📌 Action Items\n1. **Financial Planner:** Prepare a financial overview, including projections and current valuations.\n2. **Tax Consultant:** Outline tax implications and strategies for the proposal.\n3. **Corporate Attorney:** Draft the legal documents needed, including the letter of intent and necessary agreements.\n4. **Business Strategy Consultant:** Conduct a market analysis and prepare a SWOT analysis.\n\n---\n\n## Attachment: Full Advisor Discussion Log\n\n| Advisor                  | Key Points                                                                                      | Recommendation                                          |\n|-------------------------|------------------------------------------------------------------------------------------------|--------------------------------------------------------|\n| Financial Planner        | - Assess financial implications of the sale. <br> - Consider product valuation and debts. <br> - Align sale with financial goals. | Prepare a financial overview, including projections and current valuations. |\n| Tax Consultant           | - Determine sale structure (asset vs. stock). <br> - Evaluate tax consequences. <br> - Gather documentation on financial performance. | Outline tax implications and strategies for the proposal. |\n| Corporate Attorney       | - Ensure a comprehensive proposal. <br> - Draft a letter of intent and confidentiality agreements. <br> - Address intellectual property rights. | Draft the legal documents needed, including the letter of intent and necessary agreements. |\n| Business Strategy Consultant | - Conduct a market analysis for competitive advantage. <br> - Include a SWOT analysis. <br> - Tailor the proposal to buyer needs. | Conduct a market analysis and prepare a SWOT analysis. |\n\n---\n\n## Attachment: Raw Transcript\n\n**Financial Planner:** Thank you all for gathering today. It sounds like we have a significant opportunity on our hands with the potential sale of your software product. To start, I recommend we assess the financial implications of this sale. We should consider the current valuation of the product, any outstanding debts associated with it, and how this sale aligns with your overall financial goals. What are your thoughts on the financial aspects, Tax Consultant?\n\n**Tax Consultant:** Absolutely, Financial Planner. I agree that understanding the financial implications is crucial. From a tax perspective, it's essential to identify the structure of the sale. Are we looking at an asset sale or a stock sale? Each has different tax consequences. Additionally, we should evaluate any potential capital gains taxes that may arise from the sale. It would be wise to gather documentation related to the product's financial performance to support the proposal. Corporate Attorney, what are your thoughts on the legal aspects we should consider?\n\n**Corporate Attorney:** Great points, Tax Consultant. Legally, we need to ensure that the proposal is comprehensive and protects your interests. This includes drafting a letter of intent that outlines the terms of the sale, confidentiality agreements, and any warranties or representations regarding the product's performance. We should also consider the implications of transferring any intellectual property rights. It’s vital to have a clear understanding of what is being sold and any liabilities that may come with it. Business Strategy Consultant, how do you see this fitting into the broader business strategy?\n\n**Business Strategy Consultant:** I appreciate the insights, Corporate Attorney. From a strategic standpoint, we need to position this proposal effectively to highlight the value of the software product. This includes a thorough market analysis to demonstrate its competitive advantage and growth potential. We should also articulate how this sale aligns with your long-term business goals. Additionally, we might want to include a SWOT analysis to showcase the strengths and opportunities of the product, as well as address any potential weaknesses or threats. Financial Planner, how do you suggest we quantify the financial benefits in the proposal?\n\n**Financial Planner:** That's an excellent point, Business Strategy Consultant. To quantify the financial benefits, we could include projected revenue streams from the software over the next few years, taking into account existing customer contracts and potential market growth. It would also be beneficial to outline any cost savings or synergies the acquiring company might realize post-acquisition. This financial data will strengthen the proposal and make it more appealing. Tax Consultant, do you think we should include any specific tax strategies in the proposal?\n\n**Tax Consultant:** Yes, Financial Planner, including tax strategies could be advantageous. We should highlight any tax benefits the acquiring company might receive, such as depreciation on the software or any tax credits associated with the acquisition. Additionally, we could suggest structuring the deal to minimize tax liabilities for both parties. It’s essential to ensure that the proposal is not only attractive but also financially sound from a tax perspective. Corporate Attorney, do you see any potential legal pitfalls we should address in the proposal?\n\n**Corporate Attorney:** Definitely, Tax Consultant. One potential legal pitfall is ensuring that all necessary disclosures are made regarding the software's performance and any existing liabilities. We should also include clauses that protect you from future claims related to the software after the sale. It’s crucial to have a well-drafted agreement that clearly outlines the terms and conditions to avoid any misunderstandings. Business Strategy Consultant, how can we ensure that the proposal resonates with the potential buyer?\n\n**Business Strategy Consultant:** To resonate with the potential buyer, we should tailor the proposal to address their specific needs and objectives. This means understanding their strategic goals and how acquiring your software product can help them achieve those goals. We can also include testimonials or case studies from current users to demonstrate the product's effectiveness and market demand. Additionally, presenting a clear implementation plan post-sale could alleviate any concerns they may have about transitioning ownership. Financial Planner, do you have any final thoughts on the financial presentation?\n\n**Financial Planner:** I believe it’s essential to present a clear financial narrative that outlines not just the current value but also the future potential of the software. Including a financial forecast that shows expected returns on investment for the buyer can be compelling. We should also ensure that we have a solid understanding of your financial position to negotiate effectively.\n\n**Tax Consultant:** I concur with the Financial Planner. A well-rounded proposal that addresses financial, tax, and legal aspects will be crucial for a successful sale.\n\n**Corporate Attorney:** Agreed. We need to ensure that all legal bases are covered and that the proposal is comprehensive and clear.\n\n**Business Strategy Consultant:** It sounds like we have a solid framework for the proposal. Let’s summarize our next steps:\n\n1. Financial Planner will prepare a financial overview, including projections and current valuations.\n2. Tax Consultant will outline tax implications and strategies for the proposal.\n3. Corporate Attorney will draft the legal documents needed, including the letter of intent and any necessary agreements.\n4. Business Strategy Consultant will conduct a market analysis and prepare a SWOT analysis to support the proposal.\n\n**Financial Planner:** That sounds like a plan. Let’s reconvene once we’ve gathered our respective materials to ensure everything aligns.\n\n**Tax Consultant:** Looking forward to it.\n\n**Corporate Attorney:** Agreed, let’s make sure we cover all bases.\n\n**Business Strategy Consultant:** Excited to see how this proposal shapes up. Let’s aim for a strong presentation!"
         }
       }
     ]
@@ -387,7 +408,7 @@
       "main": [
         [
           {
-            "node": "Prep Member Reports",
+            "node": "Secretary (Meeting Minutes)",
             "type": "main",
             "index": 0
           }
@@ -416,11 +437,11 @@
         ]
       ]
     },
-    "Prep Member Reports": {
+    "Normalize Topic": {
       "main": [
         [
           {
-            "node": "Secretary (Meeting Minutes)",
+            "node": "Get Board of Advisors",
             "type": "main",
             "index": 0
           }
@@ -442,7 +463,7 @@
       "main": [
         [
           {
-            "node": "Board Meeting",
+            "node": "Merge Advisors",
             "type": "main",
             "index": 0
           }
@@ -493,11 +514,11 @@
         ]
       ]
     },
-    "Normalize Topic": {
+    "Merge Advisors": {
       "main": [
         [
           {
-            "node": "Get Board of Advisors",
+            "node": "Board Meeting",
             "type": "main",
             "index": 0
           }
@@ -511,11 +532,11 @@
     "callerPolicy": "workflowsFromSameOwner",
     "executionOrder": "v1"
   },
-  "versionId": "1fa7ab4c-a1ce-4610-89cb-2ee2df0c7292",
+  "versionId": "7e4297f6-e8ee-467d-9b1b-896aa32a0fcf",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "ba54934a4843405afd51665584646f57651bdf590e0e56ba0bc46a84d4df021d"
   },
-  "id": "4G0xoQjIg2BQkfCv",
+  "id": "aaoteSWAUuxanRjX",
   "tags": []
 }
