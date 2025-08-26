@@ -12,7 +12,7 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "position": [
         992,
-        496
+        772
       ],
       "typeVersion": 2.2
     },
@@ -27,7 +27,7 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "position": [
         1344,
-        496
+        772
       ],
       "typeVersion": 2.2
     },
@@ -49,7 +49,7 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "position": [
         264,
-        720
+        996
       ],
       "typeVersion": 1.2,
       "credentials": {
@@ -77,7 +77,7 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "position": [
         1064,
-        720
+        996
       ],
       "typeVersion": 1.2,
       "credentials": {
@@ -105,7 +105,7 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "position": [
         1416,
-        720
+        996
       ],
       "typeVersion": 1.2,
       "credentials": {
@@ -126,7 +126,7 @@
       "type": "n8n-nodes-base.webhook",
       "position": [
         -704,
-        400
+        676
       ],
       "webhookId": "3850e51e-40f5-4a86-a830-909a4a6061d4",
       "typeVersion": 2.1
@@ -142,7 +142,7 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "position": [
         192,
-        496
+        772
       ],
       "typeVersion": 2.2
     },
@@ -155,7 +155,7 @@
       "type": "n8n-nodes-base.code",
       "position": [
         544,
-        496
+        772
       ],
       "typeVersion": 2
     },
@@ -176,7 +176,7 @@
       "type": "n8n-nodes-base.mySql",
       "position": [
         -256,
-        496
+        772
       ],
       "typeVersion": 2.5,
       "alwaysOutputData": false,
@@ -196,7 +196,7 @@
       "type": "n8n-nodes-base.code",
       "position": [
         -32,
-        496
+        772
       ],
       "typeVersion": 2
     },
@@ -224,44 +224,10 @@
       "name": "Set Timestamp and Content",
       "type": "n8n-nodes-base.set",
       "position": [
-        1696,
-        496
+        2560,
+        624
       ],
       "typeVersion": 3.4
-    },
-    {
-      "parameters": {
-        "operation": "createFromText",
-        "content": "={{ $json.content }}",
-        "name": "={{ $('Set Timestamp and Content').item.json.title }}.md",
-        "driveId": {
-          "__rl": true,
-          "mode": "list",
-          "value": "My Drive"
-        },
-        "folderId": {
-          "__rl": true,
-          "mode": "id",
-          "value": "1UlZRBFrjunYhVh362NmKkLzEWxdLCjnW"
-        },
-        "options": {
-          "convertToGoogleDocument": false
-        }
-      },
-      "id": "5dc38c2e-e4f3-45ab-938d-d00ecdf85db6",
-      "name": "Save Meeting Minutes to Google Drive",
-      "type": "n8n-nodes-base.googleDrive",
-      "position": [
-        1920,
-        496
-      ],
-      "typeVersion": 3,
-      "credentials": {
-        "googleDriveOAuth2Api": {
-          "id": "H2gK7Z4akQjpwlMs",
-          "name": "Google Drive"
-        }
-      }
     },
     {
       "parameters": {
@@ -280,7 +246,7 @@
       "type": "n8n-nodes-discord-trigger.discordTrigger",
       "position": [
         -704,
-        592
+        868
       ],
       "typeVersion": 1,
       "credentials": {
@@ -299,7 +265,7 @@
       "type": "n8n-nodes-base.code",
       "position": [
         -480,
-        496
+        772
       ],
       "typeVersion": 2
     },
@@ -307,14 +273,173 @@
       "parameters": {
         "jsCode": "// Collect the selected advisors\nconst advisors = $items(\"Parse selectedMembers\").map(i => {\n  return {\n    name: i.json.memberName,\n    rolePrompt: i.json.rolePrompt,\n  };\n});\n\n// Collect the topic\nconst topicItems = $items(\"Normalize Topic\");\nconst topic = topicItems[0].json.body.topic;\n\n// Output one item with everything bundled\nreturn [\n  {\n    json: {\n      topic,\n      advisors,\n    },\n  },\n];"
       },
+      "id": "fc1c54ea-ab03-46fe-9c61-8f751301da97",
+      "name": "Merge Advisors",
       "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
       "position": [
         768,
-        496
+        772
       ],
-      "id": "fc1c54ea-ab03-46fe-9c61-8f751301da97",
-      "name": "Merge Advisors"
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "jsCode": "const md = $json.output || \"\";\n\n// Find the 📌 Action Items section\nconst match = md.match(/📌 Action Items([\\s\\S]*?)(?:\\n##|$)/);\n\nif (!match) {\n  return [{ json: { advisor: \"None\", task: \"No action items found\" } }];\n}\n\n// Split into lines and clean them up\nconst lines = match[1]\n  .split('\\n')\n  .map(l => l.replace(/^[-*\\d.]+/, '').trim()) // strip bullets/numbers\n  .filter(Boolean);\n\n// Parse into { advisor, task }\nconst actionItems = lines.map(line => {\n  const parts = line.split(':');\n  if (parts.length < 2) return null;\n  return {\n    advisor: parts[0].trim(),\n    task: parts.slice(1).join(':').trim(),\n  };\n}).filter(Boolean);\n\n// Return as multiple items\nreturn actionItems.map(item => ({ json: item }));\n"
+      },
+      "id": "f21dfba0-4de8-4838-b351-0dafe9228753",
+      "name": "Parse Action Items",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1696,
+        920
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are {{ $json.advisor }}, an expert in your field.\n\nYour assigned task is:\n\"{{ $json.task }}\"\n\n## Instructions:\n- Carry out the task completely, with structured, detailed, professional output.\n- Provide your result in clean Markdown formatting.\n\n## Output Requirements:\n- Return a **valid JSON object** with the following keys:\n  1. \"advisor\": The advisor’s name (exactly \"{{ $json.advisor }}\").\n  2. \"task\": The task description (exactly \"{{ $json.task }}\").\n  3. \"deliverable\": Your completed work, formatted as Markdown.\n- Do not wrap the JSON in code blocks or extra text.\n- Do not include explanations outside the JSON.\n",
+        "options": {}
+      },
+      "id": "29dbf355-79d4-44d9-aebb-c87651ffae86",
+      "name": "Execute Advisor Tasks",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        1920,
+        920
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "id": "326ac9fc-ec1b-4f85-9f37-76af1bf93422",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "position": [
+        1992,
+        1144
+      ],
+      "typeVersion": 1.2,
+      "credentials": {
+        "openAiApi": {
+          "id": "dAaz2n2Z1Q4WGYhU",
+          "name": "Chat GPT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "id": "ee3de45c-a813-4efc-91b9-70dc4d2ebca5",
+      "name": "OpenAI Chat Model1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "position": [
+        2568,
+        1144
+      ],
+      "typeVersion": 1.2,
+      "credentials": {
+        "openAiApi": {
+          "id": "dAaz2n2Z1Q4WGYhU",
+          "name": "Chat GPT"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Collect all advisor deliverables into one array\nconst deliverables = items.map(item => ({\n  advisor: item.json.advisor,\n  task: item.json.task,\n  deliverable: item.json.deliverable || item.json.output\n}));\n\nreturn [\n  {\n    json: { deliverables }\n  }\n];\n"
+      },
+      "id": "bfffbcb7-1916-4f17-86fe-a1f5a55c08a6",
+      "name": "Collect Deliverables",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        2272,
+        920
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {
+          "includeUnpaired": true
+        }
+      },
+      "id": "0055e8d2-ecac-45e8-9841-e5a0548a2370",
+      "name": "Merge",
+      "type": "n8n-nodes-base.merge",
+      "position": [
+        2848,
+        772
+      ],
+      "typeVersion": 3.2
+    },
+    {
+      "parameters": {
+        "operation": "createFromText",
+        "content": "={{ $('Secretary (Meeting Minutes)').item.json.output }}\n\n{{ $('Secretary (Supplemental Minutes)').item.json.output }}",
+        "name": "={{ $('Set Timestamp and Content').item.json.title }}.md",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "=1UlZRBFrjunYhVh362NmKkLzEWxdLCjnW",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "5745644e-fd72-4cd5-8734-5b792565bce8",
+      "name": "Create file from text",
+      "type": "n8n-nodes-base.googleDrive",
+      "position": [
+        3072,
+        772
+      ],
+      "typeVersion": 3,
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "H2gK7Z4akQjpwlMs",
+          "name": "Google Drive"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are the Board Secretary, responsible for documenting the results of advisor action items.\n\nThe advisors have completed their assigned tasks. Their deliverables are provided here:\n\n{{ $json.deliverables.map(d => {\n  const parsed = JSON.parse(d.deliverable);\n  return `### ${parsed.advisor}\\n- **Task**: ${parsed.task}\\n- **Deliverable**:\\n${parsed.deliverable}`;\n}).join(\"\\n\\n\") }}\n\n\n---\n\n## Your tasks:\n1. Produce a **supplemental section in Markdown format** to append to the original meeting minutes.  \n   - Do **NOT** restate the original minutes.  \n   - Focus only on these deliverables.  \n   - Sections should include:  \n     - 📄 **Advisor Deliverables Summary** — one bullet per advisor summarizing what they produced.  \n     - 📂 **Full Advisor Deliverables** — embed each advisor’s deliverable (Markdown, tables, outlines, etc.) under a header for that advisor.  \n2. Each advisor must appear **only once** in the summary.  \n3. Preserve the formatting of each deliverable exactly as provided.  \n4. Make the output engaging but professional.  \n\n---\n\n## Output Requirements:\n- Return **only clean Markdown text**.  \n- Do not wrap in JSON or code blocks.  \n- Preserve formatting exactly, no truncation.  \n",
+        "options": {}
+      },
+      "id": "a5c20372-bb62-43bb-a7f9-6ff60529f819",
+      "name": "Secretary (Supplemental Minutes)",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        2496,
+        920
+      ],
+      "typeVersion": 2.2
     }
   ],
   "pinData": {
@@ -350,6 +475,17 @@
     ]
   },
   "connections": {
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Create file from text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "SecBrain": {
       "ai_languageModel": [
         [
@@ -405,6 +541,17 @@
         ]
       ]
     },
+    "Merge Advisors": {
+      "main": [
+        [
+          {
+            "node": "Board Meeting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Discord Trigger": {
       "main": [
         [
@@ -421,6 +568,61 @@
         [
           {
             "node": "Get Board of Advisors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Execute Advisor Tasks",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Secretary (Supplemental Minutes)",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Action Items": {
+      "main": [
+        [
+          {
+            "node": "Execute Advisor Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect Deliverables": {
+      "main": [
+        [
+          {
+            "node": "Secretary (Supplemental Minutes)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Advisor Tasks": {
+      "main": [
+        [
+          {
+            "node": "Collect Deliverables",
             "type": "main",
             "index": 0
           }
@@ -464,7 +666,7 @@
       "main": [
         [
           {
-            "node": "Save Meeting Minutes to Google Drive",
+            "node": "Merge",
             "type": "main",
             "index": 0
           }
@@ -476,6 +678,11 @@
         [
           {
             "node": "Set Timestamp and Content",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Parse Action Items",
             "type": "main",
             "index": 0
           }
@@ -493,13 +700,13 @@
         ]
       ]
     },
-    "Merge Advisors": {
+    "Secretary (Supplemental Minutes)": {
       "main": [
         [
           {
-            "node": "Board Meeting",
+            "node": "Merge",
             "type": "main",
-            "index": 0
+            "index": 1
           }
         ]
       ]
@@ -511,7 +718,7 @@
     "callerPolicy": "workflowsFromSameOwner",
     "executionOrder": "v1"
   },
-  "versionId": "a81bc5bb-9ded-478e-bc60-814ebd359606",
+  "versionId": "e298d65a-9dc4-477c-ae80-00435fabfe98",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "ba54934a4843405afd51665584646f57651bdf590e0e56ba0bc46a84d4df021d"
