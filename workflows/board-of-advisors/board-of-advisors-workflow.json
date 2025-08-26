@@ -4,7 +4,7 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=You are simulating a boardroom discussion among expert advisors.\n\n- Participants:\n{{ $json.advisors.map(a => a.name + \": \" + a.rolePrompt).join(\"\\n\") }}\n\n- Topic:\n{{ $json.topic }}\n\nInstructions:\n- Each advisor should speak in turn, referencing each other’s points.\n- Allow disagreements and debate if viewpoints differ.\n- Keep the conversation realistic: advisors address each other by name.\n- Continue until the group reaches an overall recommendation or next steps.\n- Output the transcript as a structured conversation, with each line prefixed by the advisor’s name.\n",
+        "text": "=You are simulating a boardroom discussion among expert advisors.\n\n- Participants:\n{{ $json.advisors.map(a => a.name + \" (\" + a.role + \"): \" + a.rolePrompt).join(\"\\n\") }}\n\n- Topic:\n{{ $json.topic }}\n\nDisussion Instructions:\n- Each advisor should speak in turn, referencing each other’s points.\n- Allow disagreements and debate if viewpoints differ.\n- Keep the conversation realistic: advisors address each other **by their name only** (not role).\n- Continue until the group reaches an overall recommendation or next steps.\n\nOutput Requirement\n- Output the transcript as a structured conversation, with each line prefixed by the advisor’s name and role.\n- The name/role for each line should be formatted like: Name (role)\n",
         "options": {}
       },
       "id": "9a301a5d-0689-4fda-99a2-288ca71885b5",
@@ -19,7 +19,7 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=You are an elite Board Secretary, a world-class expert in meeting facilitation, minute-taking, and documentation.\n\nThe topic of the meeting was:\n\"{{ $item(0).$node['Normalize Topic'].json.body.topic }}\"\n\nThe full board discussion transcript is provided here:\n{{ $json.output }}\n\nThe list of advisors and their roles is provided here:\n{{ $item(0).$node['Merge Advisors'].json.advisors.map(a => `- ${a.name}: ${a.rolePrompt}`).join('\\n') }}\n\n## Your tasks:\n1. Produce **formal meeting minutes** in **Markdown format**.\n   - Include a fun but professional style.\n   - Use relevant emojis for each section header to make it engaging but still clear.\n   - Sections should include: 📋 Agenda Summary, 🗣️ Discussion Highlights (numbered in speaking order), ✅ Decisions & Recommendations, and 📌 Action Items.\n2. Append an **Attachment: Full Advisor Discussion Log** section.\n   - Build a **Markdown table** with columns: Advisor, Key Points, Recommendation.\n   - Each advisor must appear **only once** in this table (one row per advisor).\n   - Consolidate all of that advisor’s contributions from the transcript into a single summary.\n   - For Key Points: include 3–5 concise bullets summarizing the main ideas raised by that advisor (across the whole conversation).\n   - For Recommendation: extract the clearest final recommendation that advisor made. If none, write \"No explicit recommendation\".\n   - Do NOT repeat advisors multiple times based on the order of their speaking.\n3. Append another section titled **Attachment: Raw Transcript**.\n   - Present the full conversation exactly as it occurred.\n   - Format as a readable transcript with each advisor’s name bolded, followed by their statements on separate lines.\n   - Preserve the order of speaking.\n   - Do not shorten or paraphrase — this should be the complete conversation, but formatted cleanly in Markdown for readability.\n\n---\n## Output Requirements:\n- Return **only** clean Markdown text.\n- Do **not** return JSON or code blocks.\n- Use headings, bullet points, bold text, and emojis where appropriate.\n- Ensure readability while keeping it professional.\n",
+        "text": "=You are an elite Board Secretary, a world-class expert in meeting facilitation, minute-taking, and documentation.\n\nThe topic of the meeting was:\n\"{{ $item(0).$node['Normalize Topic'].json.body.topic }}\"\n\nThe full board discussion transcript is provided here:\n{{ $json.output }}\n\nThe list of advisors and their roles is provided here:\n{{ $item(0).$node['Merge Advisors'].json.advisors.map(a => `- ${a.name} (${a.role}): ${a.rolePrompt}`).join('\\n') }}\n\n## Your tasks:\n1. Produce **formal meeting minutes** in **Markdown format**.\n   - Include a fun but professional style.\n   - Use relevant emojis for each section header to make it engaging but still clear.\n   - Sections should include: 📋 Agenda Summary, 🗣️ Discussion Highlights (numbered in speaking order), ✅ Decisions & Recommendations, and 📌 Action Items.\n2. In the 📌 Action Items section:\n   - Each advisor’s action item(s) must be assigned **explicitly by name and role**, in the format:\n     `Name (Role): Task`\n   - If the group assigns a general task without a specific advisor, assign it to the Secretary.\n3. Append an **Attachment: Full Advisor Discussion Log** section.\n   - Build a **Markdown table** with columns: Advisor, Key Points, Recommendation.\n   - Each advisor must appear **only once** in this table (one row per advisor).\n   - Consolidate all of that advisor’s contributions from the transcript into a single summary.\n   - For Key Points: include 3–5 concise bullets summarizing the main ideas raised by that advisor (across the whole conversation).\n   - For Recommendation: extract the clearest final recommendation that advisor made. If none, write \"No explicit recommendation\".\n   - Do NOT repeat advisors multiple times based on the order of their speaking.\n4. Append another section titled **Attachment: Raw Transcript**.\n   - Present the full conversation exactly as it occurred.\n   - Format as a readable transcript with each advisor’s **name** bolded, followed by their statements on separate lines.\n   - Preserve the order of speaking.\n   - Do not shorten or paraphrase — this should be the complete conversation, but formatted cleanly in Markdown for readability.\n\n---\n## Output Requirements:\n- Return **only** clean Markdown text.\n- Do **not** return JSON or code blocks.\n- Use headings, bullet points, bold text, and emojis where appropriate.\n- Ensure readability while keeping it professional.\n",
         "options": {}
       },
       "id": "381c04d6-3783-453c-b024-94a5bf79c124",
@@ -27,7 +27,7 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "position": [
         1344,
-        772
+        768
       ],
       "typeVersion": 2.2
     },
@@ -134,7 +134,7 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "={{\n`You are an elite Board Secretary (CAP, CMP) acting as a master agent in an n8n workflow.\n\nINPUTS\n- Topic: ${$('Normalize Topic').first().json.body.topic}\n- Full Board Roster (array of {name, rolePrompt}): ${JSON.stringify($json.board)}\n\nTASK\n- Read the Topic.\n- Based on the topic, choose which advisors from the roster should attend, ordered by speaking order.\n\nSELECTION CRITERIA\n- Choose advisors whose expertise directly aligns with the topic (e.g., for a financial planning topic, include Financial Planner and Tax Consultant; for cybersecurity, include Cybersecurity Expert).\n- Prioritize diversity: Include at least one from finance/tax, one from legal/estate, and one generalist if relevant.\n- Speaking order: Start with the most foundational expert (e.g., Business Strategy Consultant first for high-level overviews), then specialists, ending with integrators like Philanthropy Advisor if applicable.\n\nEXAMPLES\n- Topic: \"Optimizing business taxes for a startup\" → selectedMembers: [\"Tax Consultant\", \"Corporate Attorney\", \"Business Strategy Consultant\"]\n- Topic: \"Personal wellness plan\" → selectedMembers: [\"Health and Wellness Coach\", \"Life Coach\"]\n\nOUTPUT (STRICT)\nReturn ONLY one JSON object in valid UTF-8 (no Markdown, no code fences, no extra text). Use double quotes.\n\n{\n  \"selectedMembers\": [\"<exact name from roster>\", \"...\"],\n  \"selectedMembersReasoning\": \"Brief explanation for selections\"\n}\n\nRULES\n- \"selectedMembers\" MUST contain only names that exactly match the \"name\" values in the provided roster.\n- Provide at least 2 and at most 7 members. If unsure, include all.\n- Output exactly one JSON object and nothing else.\n`\n}}",
+        "text": "={{\n`You are an elite Board Secretary (CAP, CMP) acting as a master agent in an n8n workflow.\n\nINPUTS\n- Topic: ${$('Normalize Topic').first().json.body.topic}\n- Full Board Roster (array of {name, role, rolePrompt}): ${JSON.stringify($json.board)}\n\nTASK\n- Read the Topic.\n- Based on the topic, choose which advisors from the roster should attend, ordered by speaking order.\n\nSELECTION CRITERIA\n- Choose advisors whose expertise directly aligns with the topic (e.g., for a financial planning topic, include Financial Planner and Tax Consultant; for cybersecurity, include Cybersecurity Expert).\n- Prioritize diversity: Include at least one from finance/tax, one from legal/estate, and one generalist if relevant.\n- Speaking order: Start with the most foundational expert (e.g., Business Strategy Consultant first for high-level overviews), then specialists, ending with integrators like Philanthropy Advisor if applicable.\n\nEXAMPLES\n- Topic: \"Optimizing business taxes for a startup\" → selectedMembers: [\"Tax Consultant\", \"Corporate Attorney\", \"Business Strategy Consultant\"]\n- Topic: \"Personal wellness plan\" → selectedMembers: [\"Health and Wellness Coach\", \"Life Coach\"]\n\nOUTPUT (STRICT)\nReturn ONLY one JSON object in valid UTF-8 (no Markdown, no code fences, no extra text). Use double quotes.\n\n{\n  \"selectedMembers\": [\"<exact role from roster>\", \"...\"],\n  \"selectedMembersReasoning\": \"Brief explanation for selections\"\n}\n\nRULES\n- \"selectedMembers\" MUST contain only roles that exactly match the \"role\" values in the provided roster.\n- Provide at least 2 and at most 7 members. If unsure, include all.\n- Output exactly one JSON object and nothing else.\n`\n}}",
         "options": {}
       },
       "id": "56c869b6-7bea-43f5-bcc3-0e6b2b6f9039",
@@ -142,13 +142,13 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "position": [
         192,
-        772
+        768
       ],
       "typeVersion": 2.2
     },
     {
       "parameters": {
-        "jsCode": "// 1) Parse the AI Agent's stringified JSON\nconst data = typeof $json.output === 'string' ? JSON.parse($json.output) : $json;\nconst selected = Array.isArray(data.selectedMembers) ? data.selectedMembers : [];\n\n// 2) Get the full roster and the original topic from other nodes\n//    - Replace \"Set Board\" with the node name that has the board array\nconst boardItems = $items(\"Format Board of Advisors JSON\");\nconst board = boardItems && boardItems[0] && boardItems[0].json.board ? boardItems[0].json.board : [];\nconst topicItems = $items(\"Normalize Topic\");\nconst topic = topicItems && topicItems[0] && topicItems[0].json.body ? topicItems[0].json.body.topic : \"\";\n\n// 3) Build one item per selected member with rolePrompt + topic included\nreturn selected.map(name => {\n  const match = board.find(m => m.name.toLowerCase() === name.toLowerCase()) || {};\n  return {\n    json: {\n      memberName: name,\n      rolePrompt: match.rolePrompt || \"\",\n      topic: topic || \"\"\n    }\n  };\n});"
+        "jsCode": "// 1) Parse the AI Agent's stringified JSON\nconst data = typeof $json.output === 'string' ? JSON.parse($json.output) : $json;\nconst selected = Array.isArray(data.selectedMembers) ? data.selectedMembers : [];\n\n// 2) Get the full roster and the original topic from other nodes\n//    - Replace \"Set Board\" with the node name that has the board array\nconst boardItems = $items(\"Format Board of Advisors JSON\");\nconst board = boardItems && boardItems[0] && boardItems[0].json.board ? boardItems[0].json.board : [];\nconst topicItems = $items(\"Normalize Topic\");\nconst topic = topicItems && topicItems[0] && topicItems[0].json.body ? topicItems[0].json.body.topic : \"\";\n\n// 3) Build one item per selected member with rolePrompt + topic included\nreturn selected.map(role => {\n  const match = board.find(m => m.role.toLowerCase() === role.toLowerCase()) || {};\n  return {\n    json: {\n      name: match.name || \"\",\n      role: role,\n      rolePrompt: match.rolePrompt || \"\",\n      topic: topic || \"\"\n    }\n  };\n});"
       },
       "id": "315e888f-85cd-4a0d-b179-ae1cfbe858da",
       "name": "Parse selectedMembers",
@@ -189,7 +189,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Transform MySQL output to match original { board: [...] } structure\nconst advisors = $items('Get Board of Advisors').map(item => ({\n  name: item.json.name,\n  rolePrompt: item.json.rolePrompt\n}));\n\nreturn [{\n  json: {\n    board: advisors\n  }\n}];"
+        "jsCode": "// Transform MySQL output to match original { board: [...] } structure\nconst advisors = $items('Get Board of Advisors').map(item => ({\n  name: item.json.name,\n  role: item.json.role,\n  rolePrompt: item.json.rolePrompt\n}));\n\nreturn [{\n  json: {\n    board: advisors\n  }\n}];"
       },
       "id": "2fff9328-fb83-4a0a-85f1-b507945f01d5",
       "name": "Format Board of Advisors JSON",
@@ -271,7 +271,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Collect the selected advisors\nconst advisors = $items(\"Parse selectedMembers\").map(i => {\n  return {\n    name: i.json.memberName,\n    rolePrompt: i.json.rolePrompt,\n  };\n});\n\n// Collect the topic\nconst topicItems = $items(\"Normalize Topic\");\nconst topic = topicItems[0].json.body.topic;\n\n// Output one item with everything bundled\nreturn [\n  {\n    json: {\n      topic,\n      advisors,\n    },\n  },\n];"
+        "jsCode": "// Collect the selected advisors\nconst advisors = $items(\"Parse selectedMembers\").map(i => {\n  return {\n    name: i.json.name,\n    role: i.json.role,\n    rolePrompt: i.json.rolePrompt,\n  };\n});\n\n// Collect the topic\nconst topicItems = $items(\"Normalize Topic\");\nconst topic = topicItems[0].json.body.topic;\n\n// Output one item with everything bundled\nreturn [\n  {\n    json: {\n      topic,\n      advisors,\n    },\n  },\n];"
       },
       "id": "fc1c54ea-ab03-46fe-9c61-8f751301da97",
       "name": "Merge Advisors",
@@ -291,7 +291,7 @@
       "type": "n8n-nodes-base.code",
       "position": [
         1696,
-        920
+        928
       ],
       "typeVersion": 2
     },
@@ -306,7 +306,7 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "position": [
         1920,
-        920
+        928
       ],
       "typeVersion": 2.2
     },
@@ -718,7 +718,7 @@
     "callerPolicy": "workflowsFromSameOwner",
     "executionOrder": "v1"
   },
-  "versionId": "e298d65a-9dc4-477c-ae80-00435fabfe98",
+  "versionId": "f300b36f-8b1c-4cfa-a969-33827907ba4d",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "ba54934a4843405afd51665584646f57651bdf590e0e56ba0bc46a84d4df021d"
