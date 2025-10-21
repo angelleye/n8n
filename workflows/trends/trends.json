@@ -1,0 +1,331 @@
+{
+  "name": "Daily Trends Collector",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 7 * * *"
+            }
+          ]
+        },
+        "timezone": "America/Chicago"
+      },
+      "id": "daily-trends-trigger",
+      "name": "Daily Trends Trigger (7:30 AM CT)",
+      "type": "n8n-nodes-base.cron",
+      "position": [
+        -800,
+        400
+      ],
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "url": "https://trends.google.com/trends/trendingsearches/daily/rss?geo=US",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": false,
+              "responseFormat": "xml"
+            }
+          }
+        }
+      },
+      "id": "get-google-trends",
+      "name": "Get Google Trends",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -580,
+        300
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "url": "https://api.twitter.com/1.1/trends/place.json?id=23424977",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "get-twitter-trends",
+      "name": "Get Twitter/X Trends",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -580,
+        400
+      ],
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "twitter-bearer-token",
+          "name": "Twitter Bearer Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://newsapi.org/v2/top-headlines?country=us&category=business&pageSize=10",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "get-business-news",
+      "name": "Get Business News",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -580,
+        500
+      ],
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "newsapi-key",
+          "name": "NewsAPI Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/youtube/v3/videos?part=snippet&chart=mostPopular&regionCode=US&videoCategoryId=25&maxResults=10",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "options": {}
+      },
+      "id": "get-youtube-trends",
+      "name": "Get YouTube Trends",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        -580,
+        600
+      ],
+      "typeVersion": 4.2,
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "youtube-api-key",
+          "name": "YouTube API Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll",
+        "options": {}
+      },
+      "id": "merge-trend-sources",
+      "name": "Merge Trend Sources",
+      "type": "n8n-nodes-base.merge",
+      "position": [
+        -350,
+        400
+      ],
+      "typeVersion": 3.2
+    },
+    {
+      "parameters": {
+        "jsCode": "// Process Google Trends (RSS/XML format)\nconst googleTrends = [];\nif ($items('Get Google Trends')[0]?.json?.rss?.channel?.item) {\n  const items = Array.isArray($items('Get Google Trends')[0].json.rss.channel.item) \n    ? $items('Get Google Trends')[0].json.rss.channel.item \n    : [$items('Get Google Trends')[0].json.rss.channel.item];\n  \n  items.slice(0, 10).forEach(item => {\n    googleTrends.push({\n      source: 'Google Trends',\n      title: item.title || '',\n      description: item.description || '',\n      link: item.link || ''\n    });\n  });\n}\n\n// Process Twitter/X Trends\nconst twitterTrends = [];\nif ($items('Get Twitter/X Trends')[0]?.json?.[0]?.trends) {\n  $items('Get Twitter/X Trends')[0].json[0].trends.slice(0, 10).forEach(trend => {\n    twitterTrends.push({\n      source: 'Twitter/X Trends',\n      title: trend.name || '',\n      description: `Volume: ${trend.tweet_volume || 'N/A'}`,\n      link: trend.url || ''\n    });\n  });\n}\n\n// Process Business News\nconst businessNews = [];\nif ($items('Get Business News')[0]?.json?.articles) {\n  $items('Get Business News')[0].json.articles.slice(0, 10).forEach(article => {\n    businessNews.push({\n      source: 'Business News',\n      title: article.title || '',\n      description: article.description || '',\n      link: article.url || ''\n    });\n  });\n}\n\n// Process YouTube Trends\nconst youtubeTrends = [];\nif ($items('Get YouTube Trends')[0]?.json?.items) {\n  $items('Get YouTube Trends')[0].json.items.slice(0, 10).forEach(video => {\n    youtubeTrends.push({\n      source: 'YouTube Trends',\n      title: video.snippet?.title || '',\n      description: video.snippet?.description?.substring(0, 200) + '...' || '',\n      link: `https://www.youtube.com/watch?v=${video.id}`\n    });\n  });\n}\n\n// Combine all trends\nconst allTrends = [...googleTrends, ...twitterTrends, ...businessNews, ...youtubeTrends];\n\nreturn [{\n  json: {\n    trends: allTrends,\n    totalCount: allTrends.length,\n    timestamp: new Date().toISOString(),\n    sources: {\n      googleTrends: googleTrends.length,\n      twitterTrends: twitterTrends.length,\n      businessNews: businessNews.length,\n      youtubeTrends: youtubeTrends.length\n    }\n  }\n}];"
+      },
+      "id": "process-all-trends",
+      "name": "Process All Trends",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        -120,
+        400
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the processed trends\nconst trendsData = $items('Process All Trends')[0].json;\nconst trends = trendsData.trends || [];\n\n// Group trends by source for better organization\nconst trendsBySource = trends.reduce((acc, trend) => {\n  if (!acc[trend.source]) {\n    acc[trend.source] = [];\n  }\n  acc[trend.source].push(trend);\n  return acc;\n}, {});\n\n// Create a comprehensive topic for the board\nlet topicContent = `Daily Trends Analysis - ${new Date().toLocaleDateString()}\\n\\n`;\ntopicContent += `I need the board to analyze today's trending topics and news to identify:\\n`;\ntopicContent += `• Opportunities we should capitalize on\\n`;\ntopicContent += `• Risks we should mitigate\\n`;\ntopicContent += `• Market movements affecting our investments/business\\n`;\ntopicContent += `• Regulatory or political changes impacting our operations\\n`;\ntopicContent += `• Emerging trends relevant to our industry\\n\\n`;\ntopicContent += `Here are today's trends by source:\\n\\n`;\n\n// Add trends by source\nfor (const [source, sourceTrends] of Object.entries(trendsBySource)) {\n  topicContent += `**${source}:**\\n`;\n  sourceTrends.slice(0, 5).forEach((trend, index) => {\n    topicContent += `${index + 1}. ${trend.title}`;\n    if (trend.description && trend.description !== trend.title) {\n      topicContent += ` - ${trend.description.substring(0, 100)}${trend.description.length > 100 ? '...' : ''}`;\n    }\n    topicContent += `\\n`;\n  });\n  topicContent += `\\n`;\n}\n\ntopicContent += `Please provide actionable insights and recommendations based on these trends.`;\n\nreturn [{\n  json: {\n    topic: topicContent,\n    metadata: {\n      totalTrends: trends.length,\n      sources: Object.keys(trendsBySource),\n      timestamp: trendsData.timestamp,\n      triggerType: 'daily-trends'\n    }\n  }\n}];"
+      },
+      "id": "generate-board-topic",
+      "name": "Generate Board Topic",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        120,
+        400
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "url": "https://n8n.angelleye.com/webhook/3850e51e-40f5-4a86-a830-909a4a6061d4",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ topic: $json.topic }) }}",
+        "options": {
+          "headers": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "id": "trigger-board-workflow",
+      "name": "Trigger Board Workflow",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        360,
+        400
+      ],
+      "typeVersion": 4.2
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "log-entry-id",
+              "name": "logEntry",
+              "type": "string",
+              "value": "=Daily trends workflow completed at {{ $now.format('yyyy-MM-dd HH:mm:ss') }}. Collected {{ $('Process All Trends').item.json.totalCount }} trends from {{ Object.keys($('Process All Trends').item.json.sources).length }} sources. Board workflow triggered successfully."
+            },
+            {
+              "id": "trends-summary",
+              "name": "trendsSummary",
+              "type": "object",
+              "value": "={{ $('Process All Trends').item.json }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "log-completion",
+      "name": "Log Completion",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        600,
+        400
+      ],
+      "typeVersion": 3.4
+    }
+  ],
+  "connections": {
+    "Daily Trends Trigger (7:30 AM CT)": {
+      "main": [
+        [
+          {
+            "node": "Get Google Trends",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Twitter/X Trends",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Business News",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get YouTube Trends",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Google Trends": {
+      "main": [
+        [
+          {
+            "node": "Merge Trend Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Twitter/X Trends": {
+      "main": [
+        [
+          {
+            "node": "Merge Trend Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Get Business News": {
+      "main": [
+        [
+          {
+            "node": "Merge Trend Sources",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Get YouTube Trends": {
+      "main": [
+        [
+          {
+            "node": "Merge Trend Sources",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Merge Trend Sources": {
+      "main": [
+        [
+          {
+            "node": "Process All Trends",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process All Trends": {
+      "main": [
+        [
+          {
+            "node": "Generate Board Topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Board Topic": {
+      "main": [
+        [
+          {
+            "node": "Trigger Board Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger Board Workflow": {
+      "main": [
+        [
+          {
+            "node": "Log Completion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "timezone": "America/Chicago",
+    "executionOrder": "v1"
+  }
+}
